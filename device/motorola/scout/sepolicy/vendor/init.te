@@ -1,0 +1,16 @@
+r_dir_file(init, sysfs_batteryinfo)
+allow init sysfs_power_supply:file { setattr };
+get_prop(init, vendor_mot_prop)
+set_prop(init, vendor_mot_prop)
+
+allow init mnt_product_file:dir mounton;
+allow init functionfs:dir mounton;
+
+# dontaudit init sysfs:file { open write };
+# dontaudit init socket_device:sock_file unlink;
+
+# Denials seen in logcat
+allow init same_process_hal_file:file execute;
+allow init servicemanager:binder { call transfer };
+allow init socket_device:sock_file { create setattr };
+allow init vendor_sysfs_wlc:file open;

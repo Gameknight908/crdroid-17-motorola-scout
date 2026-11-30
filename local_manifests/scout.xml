@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <remote name="lineageos" fetch="https://github.com/LineageOS" revision="lineage-24.0" />
+
+  <!-- MediaTek and Motorola HALs (Android 17 / lineage-24.0) -->
+  <project path="hardware/mediatek" name="android_hardware_mediatek" remote="lineageos" />
+  <project path="hardware/motorola" name="android_hardware_motorola" remote="lineageos" />
+
+  <!-- MediaTek IMS (crDroid 17.0) -->
+  <project path="vendor/mediatek/ims" name="crdroidandroid/android_vendor_mediatek_ims"
+           remote="crdroid" revision="17.0" />
+
+  <!-- MediaTek vendor sepolicy (Android 17 / lineage-24.0) -->
+  <project path="device/mediatek/sepolicy_vndr"
+           name="android_device_mediatek_sepolicy_vndr"
+           remote="lineageos" />
+</manifest>

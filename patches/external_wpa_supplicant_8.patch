@@ -1,0 +1,39 @@
+diff --git a/src/drivers/driver_nl80211.c b/src/drivers/driver_nl80211.c
+index af544ab..f6af3b4 100644
+--- a/src/drivers/driver_nl80211.c
++++ b/src/drivers/driver_nl80211.c
+@@ -3845,11 +3845,18 @@ static int wpa_ver_supported(struct wpa_driver_nl80211_data *drv,
+ 			* NL80211_ATTR_SAE_PASSWORD is related and was added
+ 			* at the same time as NL80211_WPA_VERSION_3.
+ 			*/
++#ifdef CONFIG_DRIVER_NL80211_NO_WPA_VERSION_3
++			/* Drivers such as MediaTek gen4m only know
++			* NL80211_WPA_VERSION_1/2 and drop the AKM list of an
++			* SAE connect sent as WPA_VERSION_3. */
++			ver |= NL80211_WPA_VERSION_2;
++#else
+ 			if (nl80211_attr_supported(drv, NL80211_ATTR_SAE_PASSWORD) &&
+ 				wpa_key_mgmt_sae(key_mgmt_suites))
+ 				ver |= NL80211_WPA_VERSION_3;
+ 			else
+ 				ver |= NL80211_WPA_VERSION_2;
++#endif
+ 		} else {
+ 			ver |= NL80211_WPA_VERSION_2;
+ 		}
+diff --git a/wpa_supplicant/Android.bp b/wpa_supplicant/Android.bp
+index 55f7ae8..95aac5f 100644
+--- a/wpa_supplicant/Android.bp
++++ b/wpa_supplicant/Android.bp
+@@ -905,6 +905,11 @@ wpa_supplicant_cc_defaults_type {
+     }) + select(soong_config_variable("wpa_supplicant_8", "wifi_brcm_open_source_multi_akm"), {
+         true: ["-DWIFI_BRCM_OPEN_SOURCE_MULTI_AKM"],
+         default: [],
++    }) + select(soong_config_variable("wpa_supplicant_8", "wifi_no_wpa_version_3"), {
++        // Drivers such as MediaTek gen4m only know NL80211_WPA_VERSION_1/2 and
++        // drop the AKM list of an SAE connect sent as WPA_VERSION_3.
++        true: ["-DCONFIG_DRIVER_NL80211_NO_WPA_VERSION_3"],
++        default: [],
+     }) + select(soong_config_variable("wpa_supplicant_8", "wpa_supplicant_11ax"), {
+         true: ["-DCONFIG_IEEE80211AX"],
+         default: [],

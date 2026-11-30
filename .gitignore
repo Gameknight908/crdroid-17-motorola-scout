@@ -1,0 +1,19 @@
+# Downloaded proprietary blobs & prebuilt kernel (fetched via tools/fetch_blobs.sh)
+vendor/motorola/
+device/motorola/scout-kernel/
+
+# Build outputs & archives
+out/
+*.img
+*.tar.gz
+*.idsig
+*.log
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+
+# Keys & sensitive credentials
+adb_keys
+*.pk8
+*.pem

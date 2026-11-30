@@ -1,0 +1,36 @@
+allow hal_fingerprint_default vendor_persist_fingerprint_file:dir rw_dir_perms;
+allow hal_fingerprint_default vendor_persist_fingerprint_file:file create_file_perms;
+allow hal_fingerprint_default fingerprint_vendor_data_file:dir { rw_dir_perms create_dir_perms };
+allow hal_fingerprint_default fingerprint_vendor_data_file:file { create_file_perms rw_file_perms };
+allow hal_fingerprint_default tee_device:chr_file { open read write ioctl getattr };
+allow hal_fingerprint_default uhid_device:chr_file { open read write ioctl getattr };
+allow hal_fingerprint_default property_socket:sock_file write;
+allow hal_fingerprint_default self:unix_stream_socket { connectto };
+allow hal_fingerprint_default hal_fingerprint_default:netlink_socket { create bind write read };
+allow hal_fingerprint_default self:netlink_kobject_uevent_socket { create setopt bind read };
+allow hal_fingerprint_default hal_fingerprint_default:binder { call transfer };
+allow hal_fingerprint_default fingerprint_device:chr_file { open read write ioctl getattr };
+allow hal_fingerprint_default persist_data_file:dir search;
+set_prop(hal_fingerprint_default, vendor_mot_prop)
+set_prop(hal_fingerprint_default, vendor_mot_camera_prop)
+vndbinder_use(hal_fingerprint_default)
+hwbinder_use(hal_fingerprint_default)
+get_prop(hal_fingerprint_default, boot_status_prop)
+allow hal_fingerprint_default mnt_vendor_file:dir search;
+hal_client_domain(hal_fingerprint_default, hal_power)
+hal_client_domain(hal_fingerprint_default, hal_health)
+r_dir_file(hal_fingerprint_default, sysfs_batteryinfo)
+r_dir_file(hal_fingerprint_default, sysfs_power_supply)
+allow hal_fingerprint_default sysfs_fingerprint:file rw_file_perms;
+add_service(hal_fingerprint_default, hal_fingerprint_test_service)
+allow hal_fingerprint_default sysfs_leds:file rw_file_perms;
+allow hal_fingerprint_default sysfs_hbm:file rw_file_perms;
+
+# libgf_hal raises the FOD high-brightness mode itself through IDisplayPanel
+# before capturing (stock lists hal_fingerprint_default as a panel client).
+allow hal_fingerprint_default hal_moto_panel_aidl_service:service_manager find;
+binder_call(hal_fingerprint_default, hal_display_panel)
+
+# Jiiov HAL
+allow hal_fingerprint_default ion_device:chr_file rw_file_perms;
+r_dir_file(hal_fingerprint_default, input_device)

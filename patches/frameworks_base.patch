@@ -1,0 +1,259 @@
+diff --git a/packages/SystemUI/src/com/android/systemui/doze/DozeSensors.java b/packages/SystemUI/src/com/android/systemui/doze/DozeSensors.java
+index 38d5006df..9ac5bc2ec 100644
+--- a/packages/SystemUI/src/com/android/systemui/doze/DozeSensors.java
++++ b/packages/SystemUI/src/com/android/systemui/doze/DozeSensors.java
+@@ -26,7 +26,10 @@ import static com.android.systemui.plugins.SensorManagerPlugin.Sensor.TYPE_WAKE_
+ import android.annotation.AnyThread;
+ import android.content.res.Resources;
+ import android.database.ContentObserver;
++import android.graphics.Point;
+ import android.hardware.Sensor;
++import android.hardware.SensorEvent;
++import android.hardware.SensorEventListener;
+ import android.hardware.SensorManager;
+ import android.hardware.TriggerEvent;
+ import android.hardware.TriggerEventListener;
+@@ -539,6 +542,15 @@ public class DozeSensors {
+     }
+ 
+     @VisibleForTesting
++    // Motorola reports every screen-off touch gesture through one sensor, with the
++    // gesture in values[0]: 2 = finger on the fingerprint sensor (zero tap), 3 = finger
++    // lifted, 4 = double tap with its coordinates in values[1..2]. Devices point both
++    // the UDFPS long-press and the double-tap triggers at it, so each trigger keeps
++    // only its own gesture, translated to the layout DozeTriggers expects.
++    private static final String MOTO_GESTURE_SENSOR_TYPE = "com.motorola.sensor.double_tap";
++    private static final int MOTO_GESTURE_FOD_DOWN = 2;
++    private static final int MOTO_GESTURE_DOUBLE_TAP = 4;
++
+     class TriggerSensor extends TriggerEventListener {
+         @NonNull final Sensor[] mSensors; // index = posture, value = sensor
+         boolean mConfigured;
+@@ -794,13 +806,21 @@ public class DozeSensors {
+             if (!mConfigured || sensor == null) return;
+             if (mRequested && !mDisabled && (enabledBySetting() || mIgnoresSetting)) {
+                 if (!mRegistered) {
+-                    mRegistered = mSensorManager.requestTriggerSensor(this, sensor);
++                    mRegistered = isOneShot(sensor)
++                            ? mSensorManager.requestTriggerSensor(this, sensor)
++                            : mSensorManager.registerListener(mNonOneShotListener, sensor,
++                                    SensorManager.SENSOR_DELAY_NORMAL);
+                     mDozeLog.traceSensorRegisterAttempt(sensor.toString(), mRegistered);
+                 } else {
+                     mDozeLog.traceSkipRegisterSensor(sensor.toString());
+                 }
+             } else if (mRegistered) {
+-                final boolean rt = mSensorManager.cancelTriggerSensor(this, sensor);
++                boolean rt = true;
++                if (isOneShot(sensor)) {
++                    rt = mSensorManager.cancelTriggerSensor(this, sensor);
++                } else {
++                    mSensorManager.unregisterListener(mNonOneShotListener, sensor);
++                }
+                 mDozeLog.traceSensorUnregisterAttempt(sensor.toString(), rt);
+                 mRegistered = false;
+             }
+@@ -836,6 +856,33 @@ public class DozeSensors {
+         @Override
+         @AnyThread
+         public void onTrigger(TriggerEvent event) {
++            onSensorValues(event.values);
++        }
++
++        // SensorManager only arms one-shot sensors as trigger sensors. Motorola's
++        // gesture sensor uses the special-trigger mode, so it is listened to as a
++        // regular sensor and released after the first matching event, like a trigger.
++        private final SensorEventListener mNonOneShotListener = new SensorEventListener() {
++            @Override
++            public void onSensorChanged(SensorEvent event) {
++                final Sensor sensor = mSensors[mPosture];
++                if (sensor != null && MOTO_GESTURE_SENSOR_TYPE.equals(sensor.getStringType())
++                        && translateMotoGesture(event.values) == null) {
++                    return; // The other trigger's gesture: stay registered.
++                }
++                mSensorManager.unregisterListener(this, sensor);
++                onSensorValues(event.values);
++            }
++
++            @Override
++            public void onAccuracyChanged(Sensor sensor, int accuracy) {}
++        };
++
++        private boolean isOneShot(Sensor sensor) {
++            return sensor.getReportingMode() == Sensor.REPORTING_MODE_ONE_SHOT;
++        }
++
++        private void onSensorValues(float[] eventValues) {
+             final Sensor sensor = mSensors[mPosture];
+             mDozeLog.traceSensor(mPulseReason);
+             mHandler.post(mWakeLock.wrap(() -> {
+@@ -844,20 +891,58 @@ public class DozeSensors {
+                 }
+ 
+                 mRegistered = false;
++                float[] values = eventValues;
++                if (sensor != null && MOTO_GESTURE_SENSOR_TYPE.equals(sensor.getStringType())) {
++                    values = translateMotoGesture(values);
++                    if (values == null) {
++                        // A gesture meant for the other trigger sharing this one-shot
++                        // sensor: re-arm and wait for ours.
++                        updateListening();
++                        return;
++                    }
++                }
+                 float screenX = -1;
+                 float screenY = -1;
+-                if (mReportsTouchCoordinates && event.values.length >= 2) {
+-                    screenX = event.values[0];
+-                    screenY = event.values[1];
++                if (mReportsTouchCoordinates && values.length >= 2) {
++                    screenX = values[0];
++                    screenY = values[1];
+                 }
+                 mSensorCallback.onSensorPulse(mPulseReason, mPerformsProxCheck,
+-                        screenX, screenY, event.values);
++                        screenX, screenY, values);
+                 if (!mRegistered && mImmediatelyReRegister) {
+                     updateListening();
+                 }
+             }));
+         }
+ 
++        /**
++         * Keeps only the Motorola gesture this trigger handles and lays its values out as
++         * DozeTriggers reads them, or returns null to ignore the event.
++         */
++        private float[] translateMotoGesture(float[] values) {
++            final int gesture = values.length > 0 ? (int) values[0] : -1;
++            if (mPulseReason == REASON_SENSOR_UDFPS_LONG_PRESS) {
++                if (gesture != MOTO_GESTURE_FOD_DOWN) {
++                    return null;
++                }
++                // The touch IC reports no position for a finger on the sensor, so use
++                // the sensor's own center; DozeTriggers reads x, y, -, major, minor.
++                final Point center = mAuthController.getUdfpsLocation();
++                if (center == null) {
++                    return null;
++                }
++                final float size = 2f * mAuthController.getUdfpsRadius();
++                return new float[] {center.x, center.y, 0f, size, size};
++            }
++            if (mPulseReason == DozeLog.REASON_SENSOR_DOUBLE_TAP) {
++                if (gesture != MOTO_GESTURE_DOUBLE_TAP || values.length < 3) {
++                    return null;
++                }
++                return new float[] {values[1], values[2]};
++            }
++            return values;
++        }
++
+         /**
+          * If the sensor itself performs proximity checks, to avoid pocket dialing.
+          * Gated sensors don't need to be stopped when the {@link DozeMachine} is
+diff --git a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintProvider.java b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintProvider.java
+index bc8d477e4..1c3700a66 100644
+--- a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintProvider.java
++++ b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/FingerprintProvider.java
+@@ -49,8 +49,10 @@ import android.os.Binder;
+ import android.os.Build;
+ import android.os.Handler;
+ import android.os.IBinder;
++import android.os.Parcel;
+ import android.os.RemoteException;
+ import android.os.ServiceManager;
++import android.os.SystemProperties;
+ import android.os.UserHandle;
+ import android.os.UserManager;
+ import android.util.Slog;
+@@ -772,10 +774,56 @@ public class FingerprintProvider implements IBinder.DeathRecipient, ServiceProvi
+                         Slog.e(getTag(), "onPointerDown received during client: " + client);
+                         return;
+                     }
++                    // Light the optical sensor before the HAL starts capturing.
++                    setPanelFodHbm(true);
+                     ((Udfps) client).onPointerDown(pc);
+                 });
+     }
+ 
++    // Some Motorola optical UDFPS devices need the panel in its FOD high-brightness
++    // mode while the sensor captures, and their HAL leaves that to the system, as
++    // stock does through the panel HAL. Only done while an enroll or authenticate
++    // client is taking the touch, so other touches on the sensor area stay normal.
++    private static final String MOTO_PANEL_DESCRIPTOR =
++            "com.motorola.hardware.display.panel.IDisplayPanel";
++    // IDisplayPanel.setMode(PanelMode mode, out int) is the interface's fifth method.
++    private static final int MOTO_PANEL_SET_MODE = IBinder.FIRST_CALL_TRANSACTION + 4;
++    private static final int MOTO_PANEL_MODE_NORMAL = 0;
++    private static final int MOTO_PANEL_MODE_FOD_HBM = 4;
++    // Never leave the panel in high brightness if the matching pointer up is lost.
++    private static final long MOTO_PANEL_HBM_TIMEOUT_MS = 3000;
++    private final boolean mMotoPanelFodHbm =
++            SystemProperties.getBoolean("persist.sys.ax_fp_moto_panel_hbm", false);
++    private final Runnable mPanelFodHbmTimeout = () -> setPanelFodHbm(false);
++
++    private void setPanelFodHbm(boolean on) {
++        if (!mMotoPanelFodHbm) {
++            return;
++        }
++        mHandler.removeCallbacks(mPanelFodHbmTimeout);
++        if (on) {
++            mHandler.postDelayed(mPanelFodHbmTimeout, MOTO_PANEL_HBM_TIMEOUT_MS);
++        }
++        final IBinder panel = ServiceManager.checkService(MOTO_PANEL_DESCRIPTOR + "/default");
++        if (panel == null) {
++            Slog.w(getTag(), "Motorola panel HAL not available");
++            return;
++        }
++        final Parcel data = Parcel.obtain();
++        final Parcel reply = Parcel.obtain();
++        try {
++            data.writeInterfaceToken(MOTO_PANEL_DESCRIPTOR);
++            data.writeInt(on ? MOTO_PANEL_MODE_FOD_HBM : MOTO_PANEL_MODE_NORMAL);
++            panel.transact(MOTO_PANEL_SET_MODE, data, reply, 0);
++            reply.readException();
++        } catch (RemoteException | RuntimeException e) {
++            Slog.w(getTag(), "Failed to set the panel FOD mode to " + on, e);
++        } finally {
++            reply.recycle();
++            data.recycle();
++        }
++    }
++
+     @Override
+     public void onPointerUp(long requestId, int sensorId, PointerContext pc) {
+         if (mFingerprintSensors.get(sensorId).getSensorProperties().halHandlesDisplayTouches) {
+@@ -789,6 +837,9 @@ public class FingerprintProvider implements IBinder.DeathRecipient, ServiceProvi
+                     }
+                     ((Udfps) client).onPointerUp(pc);
+                 });
++        // A successful authentication finishes its client before the finger lifts, so
++        // the pointer up above finds no client: release the panel unconditionally.
++        setPanelFodHbm(false);
+     }
+ 
+     @Override
+diff --git a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/Sensor.java b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/Sensor.java
+index 99b2e47be..6adf66a3c 100644
+--- a/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/Sensor.java
++++ b/services/core/java/com/android/server/biometrics/sensors/fingerprint/aidl/Sensor.java
+@@ -38,6 +38,7 @@ import android.os.Handler;
+ import android.os.IBinder;
+ import android.os.RemoteException;
+ import android.os.ServiceManager;
++import android.os.SystemProperties;
+ import android.os.UserHandle;
+ import android.os.UserManager;
+ import android.util.Slog;
+@@ -225,7 +226,11 @@ public class Sensor {
+                 componentInfo,
+                 prop.sensorType,
+                 prop.halControlsIllumination,
+-                prop.halHandlesDisplayTouches,
++                // Some HALs built for Android 15 report halHandlesDisplayTouches yet
++                // still start the capture from onPointerDown, which the framework
++                // stopped sending to such HALs. Devices with one opt out here.
++                prop.halHandlesDisplayTouches && !SystemProperties.getBoolean(
++                        "persist.sys.ax_fp_force_pointer_events", false),
+                 resetLockoutRequiresHardwareAuthToken,
+                 !workaroundLocations.isEmpty() ? workaroundLocations :
+                         Arrays.stream(prop.sensorLocations).map(location ->

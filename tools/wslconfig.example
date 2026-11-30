@@ -1,0 +1,15 @@
+# Recommended WSL2 host configuration for building crDroid 17.0 (Android 17)
+# on 32 GB Windows hosts without triggering Soong/Ninja OOM kills.
+#
+# Place at: %UserProfile%\.wslconfig (Windows), then run `wsl --shutdown`.
+# Adjust `processors` and `swapFile` path to match your machine.
+
+[wsl2]
+memory=16GB
+swap=32GB
+processors=10
+swapFile=D:\\WSL\\swap.vhdx
+vmIdleTimeout=28800000
+
+[experimental]
+autoMemoryReclaim=gradual

@@ -1,0 +1,29 @@
+typeattribute mnt_vendor_file vendor_persist_type;
+type vendor_camera_data_file, file_type, data_file_type;
+type vendor_persist_camera_file, file_type, vendor_persist_type;
+type vendor_imager_data_file, file_type, data_file_type;
+type vendor_imager_metadata_file, file_type, data_file_type;
+type vendor_persist_fingerprint_file, file_type, vendor_persist_type;
+type vendor_sysfs_input, sysfs_type, fs_type;
+type vendor_proc_hw, proc_type, fs_type;
+type vendor_sysfs_touchpanel, fs_type, sysfs_type;
+type vendor_motobox_exec, exec_type, vendor_file_type, file_type;
+type dmabuf_device, fs_type;
+
+type prodpersist_block_device, dev_type;
+type tzapp_block_device, dev_type;
+
+type vendor_sysfs_wlc, fs_type, sysfs_type;
+type vendor_sysfs_otg, fs_type, sysfs_type;
+type vendor_sensorscalibrate_exec, exec_type, vendor_file_type, file_type;
+type vendor_alarm_exec, exec_type, vendor_file_type, file_type;
+
+type sysfs_hbm, sysfs_type, fs_type;
+
+type vendor_boot_log_file, file_type;
+
+typeattribute hal_graphics_allocator_default_tmpfs mlstrustedobject, hal_graphics_allocator_client_tmpfs;
+
+# DRM connector nodes the Motorola panel module reads (panelName, panelDC).
+type vendor_sysfs_graphics, fs_type, sysfs_type;
+type vendor_sysfs_adaptive_charge, fs_type, sysfs_type;

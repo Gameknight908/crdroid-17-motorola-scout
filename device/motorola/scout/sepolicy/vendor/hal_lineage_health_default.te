@@ -1,0 +1,2 @@
+allow hal_lineage_health_default vendor_sysfs_adaptive_charge:dir r_dir_perms;
+allow hal_lineage_health_default vendor_sysfs_adaptive_charge:file rw_file_perms;

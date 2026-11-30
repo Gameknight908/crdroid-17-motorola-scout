@@ -1,0 +1,56 @@
+# Audio
+persist.vendor.mot_audio.speaker_status u:object_r:vendor_audio_prop:s0
+
+# Camera
+vendor.mot_ota_tuning.valid      u:object_r:vendor_mot_camera_prop:s0
+ro.vendor.camera.               u:object_r:vendor_mot_camera_prop:s0
+# Do not use vendor.camera. — sepolicy_vndr already has
+# vendor.camera.save.temp.video (duplicate prefix).
+
+# FPS
+vendor.hw.fingerprint.status     u:object_r:vendor_mot_prop:s0
+vendor.hw.fps.                   u:object_r:vendor_mot_prop:s0
+persist.vendor.hardware.fingerprint   u:object_r:vendor_mot_prop:s0
+vendor.anc.fingerprint.learning       u:object_r:vendor_mot_prop:s0
+vendor.fingerprint.cali               u:object_r:vendor_mot_prop:s0
+
+# Motorola
+ro.vendor.hw.                    u:object_r:vendor_mot_prop:s0
+ro.vendor.esimid                 u:object_r:vendor_mot_prop:s0
+vendor.hw.touch.status           u:object_r:vendor_mot_prop:s0
+ro.vendor.touch.                 u:object_r:vendor_mot_prop:s0
+ro.vendor.manufacturedate        u:object_r:vendor_mot_prop:s0
+ro.vendor.mot.                   u:object_r:vendor_mot_prop:s0
+ro.vendor.mtk_md_sbp_custom_value u:object_r:vendor_mot_prop:s0
+persist.vendor.tl.               u:object_r:vendor_mot_prop:s0
+
+# NFC
+persist.vendor.nfc. u:object_r:vendor_nfc_prop:s0
+vendor.nfc.fw_status u:object_r:vendor_nfc_prop:s0
+
+# Secure Element
+vendor.ese.                              u:object_r:vendor_mot_prop:s0
+persist.vendor.ese.                      u:object_r:vendor_mot_prop:s0
+ro.vendor.ese.                           u:object_r:vendor_mot_prop:s0
+persist.vendor.se.                       u:object_r:vendor_mot_prop:s0
+
+# SKU
+ro.boot.product.hardware.sku u:object_r:vendor_sku_prop:s0
+ro.vendor.product.hardware.sku.variant  u:object_r:vendor_sku_prop:s0
+
+# TEE
+
+# Face
+vendor.faceauth.version u:object_r:vendor_faceauth_prop:s0 exact string
+
+
+# Custom/Mediatek
+persist.vendor.bluetooth.broadcaster.tx_pwr u:object_r:vendor_bluetooth_prop:s0
+
+# Denied properties from logcat
+persist.vendor.boot.bootseq.history u:object_r:vendor_mot_prop:s0
+ro.vendor.boot_seq u:object_r:vendor_mot_prop:s0
+
+# GPU / Mali — sepolicy_vndr already labels vendor.mali.,
+# persist.vendor.debug.gpud., and ro.vendor.arm.*
+ro.vendor.mtk.gpud. u:object_r:vendor_gpu_prop:s0

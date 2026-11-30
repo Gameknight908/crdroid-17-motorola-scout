@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<config>
+    <!-- Core Google & Pixel Experience -->
+    <feature name="com.google.android.feature.GOOGLE_BUILD" />
+    <feature name="com.google.android.feature.GOOGLE_EXPERIENCE" />
+    <feature name="com.google.android.feature.EXCHANGE_6_2" />
+    <feature name="com.google.android.feature.PIXEL_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2017_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2018_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2019_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2019_MIDYEAR_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2020_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2020_MIDYEAR_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2021_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2021_MIDYEAR_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2022_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2022_MIDYEAR_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2023_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2023_MIDYEAR_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2024_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2024_MIDYEAR_EXPERIENCE" />
+    <feature name="com.google.android.feature.PIXEL_2025_EXPERIENCE" />
+
+    <!-- Google Photos AI (Magic Eraser, Magic Editor, Photo Unblur, Portrait Light, Best Take) -->
+    <feature name="com.google.android.apps.photos.NEXUS_PRELOAD" />
+    <feature name="com.google.android.apps.photos.PIXEL_2019_PRELOAD" />
+    <feature name="com.google.android.apps.photos.PIXEL_2020_MIDYEAR_PRELOAD" />
+    <feature name="com.google.android.apps.photos.PIXEL_2021_PRELOAD" />
+
+    <!-- Google Phone, Assistant/Gemini, Android System Intelligence -->
+    <feature name="com.google.android.apps.dialer.SUPPORTED" />
+    <feature name="com.google.android.feature.NEXT_GENERATION_ASSISTANT" />
+    <feature name="com.google.android.feature.ASI" />
+    <feature name="com.google.android.feature.ASI_PIXEL6" />
+    <feature name="com.google.android.feature.TURBO_PRELOAD" />
+    <feature name="com.google.android.feature.WELLBEING" />
+</config>
